@@ -1,0 +1,25 @@
+# Local diagnostics and repair artifacts
+audit*.json
+*before*.reg
+*.migrated-backup*
+*.bak
+backups/
+BluetoothRepairBackups/
+*-backup*/
+
+logs/
+*.log
+*.txt.log
+
+# Temporary skill validation/local runtimes
+.skill_validation_deps/
+.skill_validation_tmp/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

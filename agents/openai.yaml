@@ -1,0 +1,5 @@
+interface:
+  display_name: "Windows 蓝牙修复"
+  short_description: "修复 Xbox 与蓝牙耳机的驱动、音频、音量和固件问题"
+  brand_color: "#0A6F78"
+  default_prompt: "使用 $windows-bluetooth-repair 安全诊断并修复这个 Windows 蓝牙手柄或耳机问题。"
