@@ -73,6 +73,14 @@ HKLM\SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\DisableAbsoluteVolume 
 
 This makes Windows adjust PCM volume locally instead of relying on the headset's absolute-volume implementation. After reconnecting the headset, the Windows slider worked.
 
+### 8. Re-pairing kept breaking the headset until the profiles were registered persistently
+
+After the first successful repair, unpairing and re-pairing the headset broke audio again. Re-pairing deletes and recreates the `BTHENUM` service nodes, and the earlier fix had only written per-device bindings.
+
+The persistent fix registered all three DriverDatabase layers for the A2DP source package, its included common A2DP package, and the AVRCP transport package, and added `DeviceIds` mappings keyed by the bare service UUIDs (`0000110B`, `0000110C`, `0000110E`) under `BTHENUM`. Two PowerShell type bugs had to be fixed along the way: byte-array concatenation must be cast to `[byte[]]`, and MultiString values must be `[string[]]`, not `Object[]`.
+
+After registration, the A2DP node landed in the MEDIA class, the render endpoint became active, and a full unpair/re-pair cycle no longer removed the bindings.
+
 ## Final verification
 
 - Bluetooth controller PnP nodes: `OK`, `CM_PROB_NONE`.
@@ -82,6 +90,7 @@ This makes Windows adjust PCM volume locally instead of relying on the headset's
 - USB controller stack used `dc1-controller.inf`.
 - Firmware update completed in Xbox Accessories.
 - Windows volume slider changed headphone output.
+- A full unpair/re-pair of the headset no longer removes the A2DP/AVRCP bindings.
 
 ## Lesson
 

@@ -41,6 +41,7 @@ This skill captures exact failure modes observed in a real Windows 11 repair:
 
 - Why “Bluetooth connected” does not mean headphone audio is ready.
 - Why a one-off device binding is not enough if `DeviceIds` or the package index is missing.
+- Why unpair/re-pair wipes one-off A2DP/AVRCP bindings, and how three-layer registration makes headset audio persistent.
 - The difference between classic Bluetooth, BLE, A2DP, AVRCP, HID-over-GATT, and XInput.
 - Why `00001812` must stay on `xinputhid.inf` instead of a generic ATT service.
 - Why an old `xb1usb.inf` can mask the current `dc1-controller.inf`.
@@ -247,6 +248,7 @@ Do not submit raw registry backups, Bluetooth link keys, unsupported driver link
 - Xbox 手柄 BLE、USB、XInput、Xbox Accessories 和固件问题
 - 蓝牙耳机 A2DP、AVRCP 和 Windows 音量条无效
 - 重连后丢失绑定、一个脚本当前有效但下次失效的问题
+- 耳机重新配对后音频绑定丢失的持久化修复（A2DP/AVRCP 三层注册）
 
 安装时把整个仓库放到：
 

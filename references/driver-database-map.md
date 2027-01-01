@@ -88,6 +88,7 @@ A package can be present in `DriverInfFiles` and `DriverPackages` yet still neve
 | System class | `{4d36e97d-e325-11ce-bfc1-08002be10318}` | `UmPass`, `dc1-controller` (Xbox USB class separate) |
 | Xbox composite class | `{05f5cfe2-4733-4950-a6bb-07aad01a3a84}` | `dc1-controller`, `xb1usb` |
 | HID class | `{745a17a0-74d3-11d0-b6fe-00a0c90f57da}` | `xinputhid`, `mshidumdf` |
+| MEDIA (audio endpoint) class | `{4d36e96c-e325-11ce-bfc1-08002be10318}` | `BthA2dp` (A2DP render endpoint) |
 
 ## 3. Bluetooth BLE mappings
 
@@ -112,6 +113,16 @@ DeviceIds\USB\VID_045E&PID_0B12  -> dc1-controller.inf
 DeviceIds\USB\MS_COMP_XGIP10      -> dc1-controller.inf
 ```
 
+For classic Bluetooth headset audio, verify:
+
+```text
+DeviceIds\BTHENUM\{0000110B-0000-1000-8000-00805F9B34FB} -> microsoft_bluetooth_a2dp_src.inf
+DeviceIds\BTHENUM\{0000110C-0000-1000-8000-00805F9B34FB} -> microsoft_bluetooth_avrcptransport.inf
+DeviceIds\BTHENUM\{0000110E-0000-1000-8000-00805F9B34FB} -> microsoft_bluetooth_avrcptransport.inf
+```
+
+The key is the bare service UUID; the per-device instance suffix (`_VID&..._PID&...`) is not part of the `DeviceIds` key. `microsoft_bluetooth_a2dp_src.inf` includes `microsoft_bluetooth_a2dp.inf` via `IncludedInfs`; both packages need full registration.
+
 ## 4. Common failure patterns
 
 - Missing `DriverInfFiles`, `DriverPackages`, or `DeviceIds` for an inbox INF.
@@ -122,6 +133,8 @@ DeviceIds\USB\MS_COMP_XGIP10      -> dc1-controller.inf
 - `00001812` HID service accidentally overwritten by a generic ATT package.
 - `ConfigFlags` left non-zero after a failed install.
 - Protected `DriverPackages`/`DeviceIds` keys return Access Denied even from an elevated administrator token.
+- Re-pairing a classic headset recreates its `BTHENUM` nodes; one-off A2DP/AVRCP bindings vanish unless the packages and `DeviceIds` mappings are registered.
+- `SetValue` throws a RegistryValueKind mismatch when MultiString receives `Object[]` instead of `[string[]]`, or Binary receives an array that is not `[byte[]]`.
 
 ## 5. Protected-key rule
 
@@ -135,7 +148,13 @@ DeviceIds\USB\MS_COMP_XGIP10      -> dc1-controller.inf
 
 Do not install unsigned third-party copies of inbox drivers to work around this. Never create a self-signed catalog or disable code integrity for a Microsoft inbox INF.
 
-## 6. Read-only verification commands
+## 6. PowerShell registry-write pitfalls
+
+- `SetValue` requires the exact type for the kind: `[string]` for String, `[string[]]` for MultiString, `[byte[]]` for Binary, `[int]` for DWord. An `Object[]` fails with a RegistryValueKind mismatch even if every element is correct.
+- Array concatenation with `+` and pipeline output produce `Object[]`. Cast the final result: `[byte[]]@(...)` or `[string[]]@($value)`.
+- PowerShell variables are case-insensitive: a parameter `$Json` and a local `$json` are the same variable. Use distinct names.
+
+## 7. Read-only verification commands
 
 ```powershell
 pnputil /enum-devices /instanceid '<instance-id>'

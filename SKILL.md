@@ -1,6 +1,6 @@
 ---
 name: windows-bluetooth-repair
-description: Diagnose and repair Windows Bluetooth controllers and audio headsets safely, including missing or inconsistent PnP driver registrations, BLE/classic enumerator failures, Xbox controller XInput/BLE/USB issues, Bluetooth A2DP/AVRCP audio and volume problems, and firmware or Xbox Accessories recognition failures. Use when a Bluetooth device pairs but does not work, shows CM_PROB_FAILED_INSTALL or STATUS_PNP_NO_COMPAT_DRIVERS, loses bindings after reconnecting, appears connected without audio or working volume, or an Xbox controller disconnects, powers off, or is not detected by Xbox Accessories.
+description: Diagnose and repair Windows Bluetooth controllers and audio headsets safely, including missing or inconsistent PnP driver registrations, BLE/classic enumerator failures, Xbox controller XInput/BLE/USB issues, Bluetooth A2DP/AVRCP audio and volume problems, and firmware or Xbox Accessories recognition failures. Use when a Bluetooth device pairs but does not work, shows CM_PROB_FAILED_INSTALL or STATUS_PNP_NO_COMPAT_DRIVERS, loses bindings after reconnecting or re-pairing, appears connected without audio or working volume, or an Xbox controller disconnects, powers off, or is not detected by Xbox Accessories.
 ---
 
 # Windows Bluetooth Repair
@@ -39,6 +39,7 @@ Run the read-only audit and classify the symptom:
    - Treat BLE data connection as distinct from classic Bluetooth audio.
    - Check `BTH\MS_BTHBRB`, `BTHENUM\{0000110B-...}`, `BthA2dp`, and whether an `AudioEndpoint` exists.
    - Keep the `00001812` HID-over-GATT service on `xinputhid.inf`; do not overwrite it with a generic ATT driver.
+   - Re-pairing recreates BTHENUM nodes and wipes one-off bindings. If audio breaks after re-pairing, register the A2DP/AVRCP packages in all three DriverDatabase layers (playbook section 3).
 
 4. **Headphone volume slider has no effect**
    - Check AVRCP nodes `0000110C` and `0000110E` and the `Microsoft_Bluetooth_AvrcpTransport` driver.
@@ -98,6 +99,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\backup-windows-bluetooth-stat
   - Headphone: audio plays through the Stereo endpoint and the Windows slider changes volume.
   - Firmware: Xbox Accessories reports the new firmware and no available update.
 - Reconnect the device or power-cycle it once to verify persistence.
+- For a headset whose bindings were previously lost, verify a full unpair/re-pair cycle, not only a reconnect.
 - If a repair does not survive reconnect, diagnose `DeviceIds` and package registration; do not keep re-running a one-off binding.
 
 ## Bundled Resources
@@ -112,6 +114,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\backup-windows-bluetooth-stat
 ## Non-Negotiable Traps
 
 - A BLE connection is not headphone audio; require A2DP and an audio endpoint.
+- Classic A2DP/AVRCP profiles need the same three-layer DriverDatabase registration as BLE; a one-off binding does not survive re-pairing.
 - A generic `AttGenericService` binding must not replace the `00001812` HID/XInput service.
 - `0000110C`/`0000110E` are AVRCP volume/media nodes; bind them to `microsoft_bluetooth_avrcptransport.inf`.
 - `DisableAbsoluteVolume=1` is system-wide and changes how future Bluetooth headsets use their hardware volume buttons.

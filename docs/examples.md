@@ -59,6 +59,19 @@ powershell -ExecutionPolicy RemoteSigned -File .\scripts\verify-xinput.ps1 -Rumb
 
 `XInputGetState` result `0` means the controller is connected. Result `1167` means it is not connected or has gone to sleep.
 
+## 6. Headset audio breaks again after re-pairing
+
+```text
+$windows-bluetooth-repair My Bluetooth headset works after a manual fix, but every time I unpair and re-pair it the audio disappears again.
+```
+
+Expected workflow:
+
+1. Confirm the A2DP/AVRCP nodes were recreated by re-pairing (new instance suffix).
+2. Check the three DriverDatabase layers for the A2DP source, common A2DP, and AVRCP transport packages.
+3. Register missing layers and `BTHENUM` DeviceIds mappings (bare service UUIDs).
+4. Unpair/re-pair once and verify all nodes return OK without manual binding.
+
 ## Verification matrix
 
 | Layer | Proof |
@@ -66,6 +79,7 @@ powershell -ExecutionPolicy RemoteSigned -File .\scripts\verify-xinput.ps1 -Rumb
 | PnP | `Status=OK`, `Problem=CM_PROB_NONE` |
 | Driver binding | Expected `DriverInfPath`, service, and stack |
 | Device persistence | Device still binds after reconnect/power cycle |
+| Headset re-pair | Full unpair/re-pair keeps A2DP/AVRCP nodes OK |
 | Xbox input | `XInputGetState` returns `0`; button state changes |
 | Xbox rumble | `XInputSetState` returns `0`; motors are felt |
 | Headset audio | Stereo/A2DP endpoint exists and plays sound |

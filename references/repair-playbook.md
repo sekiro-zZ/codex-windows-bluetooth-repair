@@ -100,6 +100,32 @@ Check:
 
 If the headset can be selected in Settings but no sound exists, inspect the A2DP node before changing audio formats.
 
+### Persistence: survive unpair/re-pair
+
+Unpairing a classic headset deletes its `BTHENUM` service nodes; re-pairing recreates them from the DriverDatabase. A one-off per-device binding is lost at that point. Register all three layers (see `driver-database-map.md`) for:
+
+```text
+microsoft_bluetooth_a2dp.inf            common package, included by the source INF
+microsoft_bluetooth_a2dp_src.inf        A2DP source, MEDIA class
+microsoft_bluetooth_avrcptransport.inf  AVRCP, needed for volume
+```
+
+`DeviceIds` keys use the bare service UUID under `BTHENUM`, without the per-device `_VID&..._PID&...` instance suffix:
+
+```text
+DeviceIds\BTHENUM\{0000110B-0000-1000-8000-00805F9B34FB} -> microsoft_bluetooth_a2dp_src.inf
+DeviceIds\BTHENUM\{0000110C-0000-1000-8000-00805F9B34FB} -> microsoft_bluetooth_avrcptransport.inf
+DeviceIds\BTHENUM\{0000110E-0000-1000-8000-00805F9B34FB} -> microsoft_bluetooth_avrcptransport.inf
+```
+
+The source package's configuration lists `IncludedInfs = microsoft_bluetooth_a2dp.inf`; register that common package too, or the MEDIA endpoint installation fails. Discover the actual package IDs (`<inf>_amd64_<hash>`) from `DriverStore\FileRepository` on the target machine; do not copy hashes from another computer.
+
+Verify after registration:
+
+- The `0000110B` node lands in the MEDIA class `{4d36e96c-e325-11ce-bfc1-08002be10318}` on `microsoft_bluetooth_a2dp_src.inf`.
+- The render endpoint exists and its MMDevices state is `1` (active).
+- Unpair and re-pair once: all nodes must return `OK` without any manual binding.
+
 ## 4. Bluetooth volume branch
 
 Expected bindings:
@@ -123,6 +149,8 @@ HKLM\SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\DisableAbsoluteVolume 
 
 5. Disable/re-enable Bluetooth or power-cycle the headset.
 6. Select the Stereo/A2DP endpoint rather than Hands-Free/AG Audio.
+
+If volume works but breaks again after re-pairing, the AVRCP bindings were one-off. Apply the same persistent three-layer registration for `microsoft_bluetooth_avrcptransport.inf` (section 3).
 
 `DisableAbsoluteVolume` is system-wide. It makes Windows adjust local PCM gain and can stop some headset volume buttons from synchronizing with Windows. State this tradeoff and keep a backup so the user can revert.
 
